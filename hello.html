@@ -351,6 +351,7 @@
     animation: rotate-border 6s linear infinite;
     opacity: 0;
     transition: opacity 0.4s ease;
+    pointer-events: none;
   }
   .artifact:hover::before { opacity: 1; }
   @property --angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
@@ -362,6 +363,7 @@
     position: absolute; top: 0; left: 0;
     width: 5px; height: 100%;
     border-radius: 24px 0 0 24px;
+    pointer-events: none;
   }
   .artifact:nth-child(1)::after { background: linear-gradient(180deg, var(--purple), var(--indigo)); }
   .artifact:nth-child(2)::after { background: linear-gradient(180deg, var(--pink), #f97316); }
