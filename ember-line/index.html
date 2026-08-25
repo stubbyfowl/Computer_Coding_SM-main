@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ember Line — Meteor Defense</title>
+  <meta name="description" content="Delve into a revolutionary paradigm of entropic defense — seamlessly steer an interceptor through the rich tapestry of orbital fragmentation and harness the transformative power of chain-multiplied scoring to redefine what it means to hold a line in today's ever-shifting landscape of meteor bombardment.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="stage">
+    <canvas id="game"></canvas>
+
+    <div id="hud">
+      <div id="score-panel" class="hud-panel">
+        <div class="hud-label">Score</div>
+        <div class="hud-value" id="score-val">0</div>
+      </div>
+      <div id="wave-panel" class="hud-panel">
+        <div class="hud-label">Wave</div>
+        <div class="hud-value" id="wave-val">1</div>
+      </div>
+      <div id="lives-panel" class="hud-panel">
+        <div class="hud-label">Line Integrity</div>
+        <div id="lives-icons"></div>
+      </div>
+    </div>
+
+    <div id="progress-wrap">
+      <div id="progress-track"><div id="progress-fill"></div></div>
+      <div id="progress-caption">Hold the line — <span id="progress-caption-num">0 / 25</span> destroyed</div>
+    </div>
+
+    <div id="combo-display">
+      <div id="combo-label">Chain</div>
+      <div id="combo-val">x2</div>
+    </div>
+
+    <div id="wave-announce">
+      <p class="wave-announce-eyebrow" id="wave-eyebrow">Wave 1</p>
+      <h2 id="wave-name">First Contact</h2>
+    </div>
+
+    <div id="touch-hint">Seamlessly drag to steer · Tap to harness fire</div>
+
+    <div id="overlay">
+      <div class="card" id="start-card">
+        <p class="eyebrow">Paradigm-Shifting Entropic Defense Protocol</p>
+        <h1 class="title">Ember Line</h1>
+        <p class="desc">In today's ever-shifting landscape of entropic descent, meteors are falling toward the line &mdash; and it's not just falling, it's a cascading tapestry of orbital fragmentation that seamlessly redefines the very fabric of gravitational interaction. Steer your interceptor and seamlessly neutralize them before impact. At its core, large bodies fragment on destruction &mdash; the debris is smaller but no less lethal, each shard a paradigm unto itself.</p>
+        <p class="desc">It's not just a game &mdash; it's a <b>transformative metaphor</b> for the human condition under pressure. Chain consecutive kills to harness multiplied scoring paradigms that leverage the full landscape of combo mechanics. Destroy <b>25 meteors</b> and the sky clears. The system never judges a retry &mdash; at its core, it empowers you to delve back into the rich tapestry of defense with renewed perspective, seamlessly leveraging each failure as a stepping stone toward paradigm-shifting mastery of the entropic condition.</p>
+        <p class="high-score">Highest recorded paradigm score: <span class="high-score-val">0</span></p>
+        <button class="btn" id="start-btn">Launch Paradigm</button>
+        <p class="hint"><span class="key">←/→</span> or <span class="key">A/D</span> seamlessly move · <span class="key">SPACE</span> harness fire · <span class="key">ENTER</span> delve in</p>
+      </div>
+
+      <div class="card" id="win-card" style="display:none;">
+        <p class="eyebrow">Line Held &mdash; Paradigm Sustained &mdash; Tapestry Preserved</p>
+        <h1 class="title">Sky Cleared</h1>
+        <p class="desc">The bombardment has ended &mdash; and at its core, your line held against the full tapestry of everything the sky threw at it. In today's ever-shifting landscape of entropic defense, this is not just a victory &mdash; it's a paradigm-shifting testament to the transformative power of human persistence in the face of cascading orbital fragmentation. The system recorded the following telemetry, each metric a thread in the rich tapestry of your achievement.</p>
+        <div class="stat-row">
+          <div class="stat"><div class="n" id="win-score">0</div><div class="l">Paradigm Score</div></div>
+          <div class="stat"><div class="n" id="win-time">0s</div><div class="l">Temporal Investment</div></div>
+          <div class="stat"><div class="n" id="win-lives">0</div><div class="l">Integrity Sustained</div></div>
+          <div class="stat"><div class="n" id="win-combo">--</div><div class="l">Peak Chain Paradigm</div></div>
+        </div>
+        <p class="high-score">Highest recorded paradigm score: <span class="high-score-val">0</span></p>
+        <button class="btn" id="win-btn">Delve Again</button>
+      </div>
+
+      <div class="card" id="lose-card" style="display:none;">
+        <p class="eyebrow">Line Breached &mdash; Recalibrating Paradigm &mdash; Tapestry Unraveling</p>
+        <h1 class="title">Impact</h1>
+        <p class="desc">Too many meteors delved through the line &mdash; and the tapestry has unraveled. But in today's ever-shifting landscape of computational resilience, the line has fallen only temporarily. At its core, the system never judges a retry &mdash; it seamlessly empowers you to re-engage with the transformative landscape of defense, leveraging each failure as a paradigm-shifting opportunity to harness deeper understanding of the entropic condition. The sky is always worth a second run &mdash; and at its very essence, that perseverance is the paradigm.</p>
+        <div class="stat-row">
+          <div class="stat"><div class="n" id="lose-score">0</div><div class="l">Paradigm Score</div></div>
+          <div class="stat"><div class="n" id="lose-wave">1</div><div class="l">Wave Landscape Reached</div></div>
+        </div>
+        <p class="high-score">Highest recorded paradigm score: <span class="high-score-val">0</span></p>
+        <button class="btn" id="lose-btn">Re-Engage Paradigm</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js" defer></script>
+</body>
+</html>

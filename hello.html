@@ -1,0 +1,951 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Studio Terminal</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a12;
+    --surface: rgba(30, 20, 60, 0.75);
+    --glass: rgba(140, 100, 255, 0.12);
+    --glass-border: rgba(140, 100, 255, 0.35);
+    --ink: #f0eeff;
+    --ink-dim: rgba(200, 190, 240, 0.6);
+    --purple: #8b5cf6;
+    --purple-bright: #a78bfa;
+    --purple-deep: #6d28d9;
+    --indigo: #6366f1;
+    --cyan: #22d3ee;
+    --pink: #ec4899;
+    --gradient-text: linear-gradient(135deg, #c084fc, #818cf8, #22d3ee);
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  html, body { margin: 0; min-height: 100vh; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  /* ---- LOADING SPLASH ---- */
+  #splash {
+    position: fixed; inset: 0; z-index: 9999;
+    background: var(--bg);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    transition: opacity 0.8s ease, visibility 0.8s ease;
+  }
+  #splash.gone { opacity: 0; visibility: hidden; pointer-events: none; }
+  .splash-spinner {
+    width: 48px; height: 48px;
+    border: 3px solid rgba(139, 92, 246, 0.15);
+    border-top-color: var(--purple);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  .splash-text {
+    margin-top: 18px;
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--ink-dim);
+    animation: pulse-text 1.5s ease-in-out infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes pulse-text {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 1; }
+  }
+
+  /* ---- READING PROGRESS BAR ---- */
+  #reading-progress {
+    position: fixed; top: 0; left: 0; z-index: 100;
+    height: 3px; width: 0%;
+    background: linear-gradient(90deg, var(--purple), var(--indigo), var(--cyan), var(--pink));
+    transition: width 0.1s linear;
+    box-shadow: 0 0 10px rgba(139, 92, 246, 0.5);
+  }
+
+  /* ---- CURSOR GLOW ---- */
+  #cursor-glow {
+    position: fixed;
+    width: 300px; height: 300px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+    background: radial-gradient(circle, rgba(139, 92, 246, 0.12), transparent 70%);
+    transform: translate(-50%, -50%);
+    transition: left 0.3s ease, top 0.3s ease;
+  }
+
+  /* ---- FLOATING ORBS ---- */
+  .orb {
+    position: fixed;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+    filter: blur(80px);
+    will-change: transform;
+  }
+  .orb-1 { width: 600px; height: 600px; top: -15%; left: -10%; background: radial-gradient(circle, rgba(139, 92, 246, 0.35), transparent 70%); animation: float-1 18s ease-in-out infinite; }
+  .orb-2 { width: 500px; height: 500px; top: 40%; right: -15%; background: radial-gradient(circle, rgba(236, 72, 153, 0.25), transparent 70%); animation: float-2 22s ease-in-out infinite; }
+  .orb-3 { width: 450px; height: 450px; bottom: -10%; left: 30%; background: radial-gradient(circle, rgba(34, 211, 238, 0.2), transparent 70%); animation: float-3 20s ease-in-out infinite; }
+  .orb-4 { width: 350px; height: 350px; top: 60%; left: -5%; background: radial-gradient(circle, rgba(99, 102, 241, 0.3), transparent 70%); animation: float-4 25s ease-in-out infinite; }
+  .orb-5 { width: 280px; height: 280px; top: 10%; right: 5%; background: radial-gradient(circle, rgba(168, 85, 247, 0.2), transparent 70%); animation: float-5 16s ease-in-out infinite; }
+  @keyframes float-1 { 0%, 100% { transform: translate(0,0) scale(1); } 33% { transform: translate(60px,40px) scale(1.1); } 66% { transform: translate(-30px,80px) scale(0.95); } }
+  @keyframes float-2 { 0%, 100% { transform: translate(0,0) scale(1); } 33% { transform: translate(-50px,-30px) scale(1.08); } 66% { transform: translate(40px,-60px) scale(0.92); } }
+  @keyframes float-3 { 0%, 100% { transform: translate(0,0) scale(1); } 33% { transform: translate(40px,-50px) scale(1.05); } 66% { transform: translate(-60px,20px) scale(1.1); } }
+  @keyframes float-4 { 0%, 100% { transform: translate(0,0) rotate(0deg); } 50% { transform: translate(80px,-40px) rotate(10deg); } }
+  @keyframes float-5 { 0%, 100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-40px,60px) scale(1.15); } }
+
+  /* ---- SPARKLE PARTICLES ---- */
+  .sparkle {
+    position: fixed;
+    width: 3px; height: 3px;
+    border-radius: 50%;
+    background: var(--purple-bright);
+    pointer-events: none;
+    z-index: 1;
+    animation: sparkle-float linear infinite;
+    box-shadow: 0 0 6px var(--purple);
+  }
+  @keyframes sparkle-float {
+    0% { transform: translateY(100vh) scale(0); opacity: 0; }
+    10% { opacity: 1; transform: translateY(90vh) scale(1); }
+    90% { opacity: 1; }
+    100% { transform: translateY(-10vh) scale(0); opacity: 0; }
+  }
+
+  /* ---- MESH BG ---- */
+  .mesh-bg {
+    position: fixed; inset: 0; z-index: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 20% 10%, rgba(99, 102, 241, 0.15), transparent),
+      radial-gradient(ellipse 70% 50% at 80% 90%, rgba(236, 72, 153, 0.1), transparent),
+      radial-gradient(ellipse 90% 70% at 50% 50%, rgba(139, 92, 246, 0.08), transparent),
+      var(--bg);
+    animation: bg-shift 30s ease-in-out infinite alternate;
+  }
+  @keyframes bg-shift {
+    0% { filter: hue-rotate(0deg); }
+    100% { filter: hue-rotate(20deg); }
+  }
+
+  .terminal {
+    position: relative; z-index: 1;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 0 1.5rem 6rem;
+  }
+
+  /* ---- MARQUEE ---- */
+  .marquee-wrap {
+    overflow: hidden;
+    background: linear-gradient(90deg, var(--purple-deep), var(--indigo), var(--purple));
+    padding: 10px 0;
+    position: relative; z-index: 2;
+  }
+  .marquee-inner {
+    display: flex; gap: 60px;
+    animation: marquee 25s linear infinite;
+    white-space: nowrap;
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 0.14em; text-transform: uppercase;
+    color: rgba(255,255,255,0.85);
+  }
+  @keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+
+  /* ---- HERO ---- */
+  header {
+    min-height: 80vh;
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+    text-align: center;
+    padding: clamp(4rem,12vw,8rem) 0 3rem;
+  }
+  .status-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--cyan);
+    background: rgba(34, 211, 238, 0.08);
+    border: 1px solid rgba(34, 211, 238, 0.2);
+    border-radius: 100px;
+    padding: 8px 20px;
+    margin-bottom: 1.5rem;
+    animation: badge-float 3s ease-in-out infinite;
+  }
+  @keyframes badge-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  .status-badge::before {
+    content: '';
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 12px var(--cyan), 0 0 4px var(--cyan);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 0.4; transform: scale(0.9); }
+    50% { opacity: 1; transform: scale(1.1); }
+  }
+
+  /* ---- AI POWERED BADGE ---- */
+  .ai-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 10px; font-weight: 800;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--pink);
+    background: rgba(236, 72, 153, 0.1);
+    border: 1px solid rgba(236, 72, 153, 0.2);
+    border-radius: 100px;
+    padding: 6px 16px;
+    margin-bottom: 2rem;
+    animation: ai-pulse 2.5s ease-in-out infinite;
+  }
+  @keyframes ai-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.3); }
+    50% { box-shadow: 0 0 20px 4px rgba(236, 72, 153, 0.15); }
+  }
+
+  h1 {
+    font-size: clamp(46px, 8vw, 80px);
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    margin: 0 0 1.5rem;
+    line-height: 1.05;
+    background: var(--gradient-text);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: text-shimmer 4s ease-in-out infinite;
+    background-size: 200% 100%;
+  }
+  @keyframes text-shimmer {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+  .sub {
+    font-size: 16px; line-height: 1.85;
+    color: var(--ink-dim);
+    max-width: 56ch;
+    margin: 0 auto 2rem;
+    animation: fade-up 1.2s ease-out 0.3s both;
+  }
+  .sub em { color: var(--purple-bright); font-style: normal; font-weight: 600; }
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ---- LIVE VISITOR COUNTER ---- */
+  .visitor-counter {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 10px; font-weight: 600;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--ink-dim);
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 100px;
+    padding: 8px 18px;
+    backdrop-filter: blur(12px);
+    margin-bottom: 1rem;
+    animation: fade-up 1.2s ease-out 0.6s both;
+  }
+  .visitor-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 8px rgba(74, 222, 128, 0.5);
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+
+  /* ---- SCROLL INDICATOR ---- */
+  .scroll-indicator {
+    margin-top: 2rem;
+    animation: bounce-down 2s ease-in-out infinite, fade-up 1.2s ease-out 0.9s both;
+    color: var(--ink-dim);
+    font-size: 10px; font-weight: 700;
+    letter-spacing: 0.18em; text-transform: uppercase;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .scroll-arrow {
+    width: 20px; height: 20px;
+    border-right: 2px solid var(--purple-bright);
+    border-bottom: 2px solid var(--purple-bright);
+    transform: rotate(45deg);
+    opacity: 0.6;
+  }
+  @keyframes bounce-down {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(10px); }
+  }
+
+  /* ---- SECTION DIVIDER ---- */
+  .section-divider {
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--purple), var(--cyan), var(--pink), transparent);
+    margin: 0; border: none;
+    animation: divider-glow 3s ease-in-out infinite alternate;
+  }
+  @keyframes divider-glow {
+    0% { opacity: 0.4; filter: blur(0px); }
+    100% { opacity: 1; filter: blur(1px); }
+  }
+
+  /* ---- SECTION HEADER ---- */
+  .section-header {
+    text-align: center;
+    padding: 3rem 0 2rem;
+    animation: fade-up 0.8s ease-out both;
+  }
+  .section-header h2 {
+    font-size: 28px; font-weight: 800;
+    letter-spacing: -0.02em; margin: 0 0 0.5rem;
+    background: var(--gradient-text);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .section-header p {
+    font-size: 14px; color: var(--ink-dim); margin: 0; font-weight: 400;
+  }
+
+  /* ---- ARTIFACT CARDS ---- */
+  .artifacts { display: flex; flex-direction: column; gap: 28px; }
+  .artifact {
+    position: relative;
+    background: var(--surface);
+    backdrop-filter: blur(20px) saturate(1.3);
+    border: 1px solid var(--glass-border);
+    border-radius: 24px;
+    padding: clamp(28px, 5vw, 40px);
+    transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.4s ease;
+    overflow: hidden;
+    animation: card-entrance 0.8s ease-out both;
+  }
+  .artifact:nth-child(1) { animation-delay: 0.1s; }
+  .artifact:nth-child(2) { animation-delay: 0.3s; }
+  .artifact:nth-child(3) { animation-delay: 0.5s; }
+  @keyframes card-entrance {
+    from { opacity: 0; transform: translateY(40px) scale(0.95); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* Animated gradient border */
+  .artifact::before {
+    content: '';
+    position: absolute; inset: -1px;
+    border-radius: 24px;
+    padding: 2px;
+    background: conic-gradient(from var(--angle, 0deg), var(--purple), var(--cyan), var(--pink), var(--purple));
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    animation: rotate-border 6s linear infinite;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+  .artifact:hover::before { opacity: 1; }
+  @property --angle { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+  @keyframes rotate-border { to { --angle: 360deg; } }
+
+  /* Thick left accent */
+  .artifact::after {
+    content: '';
+    position: absolute; top: 0; left: 0;
+    width: 5px; height: 100%;
+    border-radius: 24px 0 0 24px;
+  }
+  .artifact:nth-child(1)::after { background: linear-gradient(180deg, var(--purple), var(--indigo)); }
+  .artifact:nth-child(2)::after { background: linear-gradient(180deg, var(--pink), #f97316); }
+  .artifact:nth-child(3)::after { background: linear-gradient(180deg, var(--cyan), var(--indigo)); }
+
+  .artifact:hover {
+    transform: translateY(-6px) scale(1.01);
+    box-shadow: 0 24px 60px rgba(139, 92, 246, 0.2);
+  }
+
+  /* Status indicator per card */
+  .card-status {
+    position: absolute; top: 16px; right: 16px;
+    font-size: 9px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 100px;
+    animation: status-blink 2s ease-in-out infinite;
+  }
+  .card-status.online { color: #4ade80; background: rgba(74, 222, 128, 0.1); border: 1px solid rgba(74, 222, 128, 0.2); }
+  .card-status.beta { color: var(--pink); background: rgba(236, 72, 153, 0.1); border: 1px solid rgba(236, 72, 153, 0.2); }
+  .card-status.new { color: var(--cyan); background: rgba(34, 211, 238, 0.1); border: 1px solid rgba(34, 211, 238, 0.2); }
+  @keyframes status-blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  .tag {
+    font-size: 10px; font-weight: 700;
+    letter-spacing: 0.16em; text-transform: uppercase;
+    display: inline-block;
+    margin-bottom: 0.8rem;
+    padding: 5px 14px;
+    border-radius: 100px;
+  }
+  .artifact:nth-child(1) .tag { color: var(--purple-bright); background: rgba(139,92,246,0.12); border: 1px solid rgba(139,92,246,0.2); }
+  .artifact:nth-child(2) .tag { color: var(--pink); background: rgba(236,72,153,0.1); border: 1px solid rgba(236,72,153,0.18); }
+  .artifact:nth-child(3) .tag { color: var(--cyan); background: rgba(34,211,238,0.1); border: 1px solid rgba(34,211,238,0.18); }
+
+  .artifact h2 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 1rem; }
+  .artifact h2 a {
+    color: var(--ink); text-decoration: none;
+    transition: all 0.3s ease;
+  }
+  .artifact h2 a:hover {
+    background: var(--gradient-text);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .artifact p.desc { font-size: 14px; line-height: 1.8; color: var(--ink-dim); margin: 0 0 1rem; }
+  .artifact p.desc em { color: var(--purple-bright); font-style: normal; font-weight: 500; }
+  .artifact p.desc strong { color: var(--ink); font-weight: 600; }
+
+  /* Card tech badges */
+  .tech-badges {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    margin-top: 12px;
+  }
+  .tech-badge {
+    font-size: 9px; font-weight: 700;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 100px;
+    color: var(--ink-dim);
+    background: rgba(139, 92, 246, 0.06);
+    border: 1px solid rgba(139, 92, 246, 0.12);
+    transition: all 0.3s ease;
+    animation: badge-pop 0.5s ease-out both;
+  }
+  .tech-badge:hover {
+    background: rgba(139, 92, 246, 0.15);
+    color: var(--ink);
+    transform: scale(1.05);
+  }
+
+  /* ---- FEATURES GRID ---- */
+  .features {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: 3rem;
+  }
+  .feature-pill {
+    text-align: center;
+    padding: 24px 14px;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    backdrop-filter: blur(12px);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    animation: feature-pop 0.6s ease-out both;
+  }
+  .feature-pill:nth-child(1) { animation-delay: 0.1s; }
+  .feature-pill:nth-child(2) { animation-delay: 0.2s; }
+  .feature-pill:nth-child(3) { animation-delay: 0.3s; }
+  .feature-pill:nth-child(4) { animation-delay: 0.4s; }
+  .feature-pill:nth-child(5) { animation-delay: 0.5s; }
+  .feature-pill:nth-child(6) { animation-delay: 0.6s; }
+  @keyframes feature-pop {
+    from { opacity: 0; transform: scale(0.8) translateY(20px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .feature-pill:hover {
+    transform: translateY(-4px) scale(1.03);
+    box-shadow: 0 12px 40px rgba(139, 92, 246, 0.15);
+  }
+  .feature-pill .fp-icon {
+    font-size: 32px;
+    margin-bottom: 10px;
+    display: block;
+    background: var(--gradient-text);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    font-weight: 900;
+    animation: icon-spin 8s linear infinite;
+  }
+  @keyframes icon-spin {
+    0%, 85%, 100% { transform: rotate(0deg); }
+    90% { transform: rotate(360deg); }
+  }
+  .feature-pill .fp-label {
+    font-size: 10px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--ink-dim);
+  }
+
+  /* ---- TESTIMONIAL ---- */
+  .testimonial-section { margin-top: 3.5rem; }
+  .testimonial {
+    background: var(--surface);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    padding: 28px;
+    backdrop-filter: blur(16px);
+    text-align: center;
+    animation: fade-up 0.8s ease-out both;
+    position: relative;
+    overflow: hidden;
+  }
+  .testimonial::before {
+    content: '\201C';
+    position: absolute; top: -10px; left: 20px;
+    font-size: 120px; font-weight: 900;
+    color: rgba(139, 92, 246, 0.08);
+    line-height: 1;
+  }
+  .testimonial p {
+    font-size: 15px; line-height: 1.8;
+    color: var(--ink-dim); font-style: italic;
+    margin: 0 0 14px;
+  }
+  .testimonial cite {
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--purple-bright);
+    font-style: normal;
+  }
+
+  /* ---- NEWSLETTER ---- */
+  .newsletter {
+    margin-top: 3rem;
+    background: linear-gradient(135deg, rgba(50, 30, 90, 0.85), rgba(80, 30, 70, 0.75));
+    border: 1px solid var(--glass-border);
+    border-radius: 24px;
+    padding: 36px;
+    text-align: center;
+    backdrop-filter: blur(16px);
+    box-shadow: 0 12px 40px rgba(139, 92, 246, 0.15);
+    animation: fade-up 0.8s ease-out both;
+  }
+  .newsletter h3 {
+    font-size: 22px; font-weight: 800; margin: 0 0 8px;
+    background: var(--gradient-text);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .newsletter p { font-size: 13px; color: var(--ink-dim); margin: 0 0 18px; }
+  .newsletter-form {
+    display: flex; gap: 10px; max-width: 400px; margin: 0 auto;
+  }
+  .newsletter-input {
+    flex: 1;
+    background: rgba(139, 92, 246, 0.08);
+    border: 1px solid var(--glass-border);
+    border-radius: 14px;
+    padding: 12px 16px;
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+  .newsletter-input::placeholder { color: var(--ink-dim); }
+  .newsletter-input:focus {
+    border-color: var(--purple);
+    box-shadow: 0 0 20px rgba(139, 92, 246, 0.2);
+  }
+  .newsletter-btn {
+    font-family: 'Inter', sans-serif;
+    font-size: 13px; font-weight: 700;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    color: #fff;
+    background: linear-gradient(135deg, var(--purple), var(--indigo));
+    border: none;
+    border-radius: 14px;
+    padding: 12px 24px;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    white-space: nowrap;
+  }
+  .newsletter-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(139, 92, 246, 0.3);
+  }
+
+  /* ---- COOKIE BANNER ---- */
+  #cookie-banner {
+    position: fixed; bottom: 20px; left: 50%;
+    transform: translateX(-50%);
+    z-index: 200;
+    background: var(--surface);
+    border: 1px solid var(--glass-border);
+    border-radius: 20px;
+    padding: 16px 24px;
+    backdrop-filter: blur(24px);
+    display: flex; align-items: center; gap: 14px;
+    max-width: 600px; width: 90%;
+    box-shadow: 0 16px 60px rgba(0,0,0,0.4);
+    animation: slide-up 0.6s cubic-bezier(0.34,1.56,0.64,1) both;
+  }
+  #cookie-banner.gone { animation: slide-down 0.4s ease forwards; }
+  @keyframes slide-up { from { transform: translateX(-50%) translateY(100px); opacity: 0; } to { transform: translateX(-50%) translateY(0); opacity: 1; } }
+  @keyframes slide-down { to { transform: translateX(-50%) translateY(100px); opacity: 0; pointer-events: none; } }
+  #cookie-banner p {
+    font-size: 12px; color: var(--ink-dim); margin: 0; flex: 1; line-height: 1.6;
+  }
+  #cookie-banner p strong { color: var(--ink); }
+  .cookie-btn {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    color: #fff;
+    background: linear-gradient(135deg, var(--purple), var(--cyan));
+    border: none; border-radius: 12px;
+    padding: 10px 20px; cursor: pointer;
+    transition: transform 0.2s ease;
+    white-space: nowrap;
+  }
+  .cookie-btn:hover { transform: scale(1.05); }
+
+  /* ---- NOTIFICATION TOAST ---- */
+  #toast {
+    position: fixed; top: 20px; right: 20px;
+    z-index: 300;
+    background: var(--surface);
+    border: 1px solid rgba(74, 222, 128, 0.25);
+    border-left: 4px solid #4ade80;
+    border-radius: 16px;
+    padding: 14px 20px;
+    backdrop-filter: blur(20px);
+    max-width: 340px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+    animation: toast-in 0.5s cubic-bezier(0.34,1.56,0.64,1) 2s both;
+  }
+  #toast.gone { animation: toast-out 0.4s ease forwards; }
+  @keyframes toast-in { from { transform: translateX(100px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  @keyframes toast-out { to { transform: translateX(100px); opacity: 0; } }
+  #toast p { font-size: 12px; color: var(--ink-dim); margin: 0; line-height: 1.6; }
+  #toast strong { color: #4ade80; }
+
+  /* ---- BACK TO TOP ---- */
+  #back-to-top {
+    position: fixed; bottom: 80px; right: 20px;
+    z-index: 100;
+    width: 44px; height: 44px;
+    border-radius: 14px;
+    background: var(--surface);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(16px);
+    color: var(--purple-bright);
+    font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    opacity: 0; transform: translateY(20px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    box-shadow: 0 8px 24px rgba(139, 92, 246, 0.15);
+  }
+  #back-to-top.visible { opacity: 1; transform: translateY(0); }
+  #back-to-top:hover { transform: translateY(-3px); background: rgba(139, 92, 246, 0.2); }
+
+  /* ---- BUILT WITH BADGE ---- */
+  .built-with {
+    position: fixed; bottom: 20px; left: 20px; z-index: 50;
+    font-size: 9px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--ink-dim);
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-radius: 100px;
+    padding: 6px 14px;
+    backdrop-filter: blur(12px);
+    animation: pulse-text 3s ease-in-out infinite;
+  }
+
+  /* ---- FOOTER ---- */
+  footer {
+    margin-top: 3rem; padding: 2.5rem 0; text-align: center;
+    border-top: 1px solid var(--glass-border);
+    background: rgba(30, 20, 60, 0.5);
+  }
+  footer p {
+    font-size: 11px; letter-spacing: 0.08em;
+    color: var(--ink-dim); opacity: 0.7; margin: 0 0 6px;
+  }
+  .footer-links {
+    display: flex; justify-content: center; gap: 16px;
+    margin-top: 12px;
+  }
+  .footer-link {
+    font-size: 10px; font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--purple-bright);
+    text-decoration: none;
+    transition: color 0.3s ease;
+  }
+  .footer-link:hover { color: var(--cyan); }
+
+  @media (max-width: 600px) {
+    .terminal { padding: 0 1.1rem 4rem; }
+    .artifact { padding: 20px; border-radius: 18px; }
+    .features { grid-template-columns: 1fr 1fr; }
+    header { min-height: 60vh; }
+    .newsletter-form { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOADING SPLASH -->
+<div id="splash">
+  <div class="splash-spinner"></div>
+  <p class="splash-text">Initializing Paradigm</p>
+</div>
+
+<!-- READING PROGRESS -->
+<div id="reading-progress"></div>
+
+<!-- CURSOR GLOW -->
+<div id="cursor-glow"></div>
+
+<!-- ORBS -->
+<div class="mesh-bg"></div>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+<div class="orb orb-4"></div>
+<div class="orb orb-5"></div>
+
+<!-- SPARKLES -->
+<div class="sparkle" style="left:10%;animation-duration:12s;animation-delay:0s;"></div>
+<div class="sparkle" style="left:25%;animation-duration:15s;animation-delay:2s;"></div>
+<div class="sparkle" style="left:40%;animation-duration:10s;animation-delay:4s;"></div>
+<div class="sparkle" style="left:55%;animation-duration:14s;animation-delay:1s;"></div>
+<div class="sparkle" style="left:70%;animation-duration:11s;animation-delay:3s;"></div>
+<div class="sparkle" style="left:85%;animation-duration:13s;animation-delay:5s;"></div>
+<div class="sparkle" style="left:15%;animation-duration:16s;animation-delay:6s;"></div>
+<div class="sparkle" style="left:60%;animation-duration:9s;animation-delay:7s;"></div>
+
+<!-- MARQUEE -->
+<div class="marquee-wrap">
+  <div class="marquee-inner">
+    <span>Paradigm-Shifting Computational Artifacts</span>
+    <span>Zero Dependencies</span>
+    <span>Seamlessly Leveraging the Tapestry of Code</span>
+    <span>Harness the Full Landscape of Canvas</span>
+    <span>Delve Into Next-Generation Experiences</span>
+    <span>At Its Core, It's Not Just Code — It's a Vision</span>
+    <span>Paradigm-Shifting Computational Artifacts</span>
+    <span>Zero Dependencies</span>
+    <span>Seamlessly Leveraging the Tapestry of Code</span>
+    <span>Harness the Full Landscape of Canvas</span>
+    <span>Delve Into Next-Generation Experiences</span>
+    <span>At Its Core, It's Not Just Code — It's a Vision</span>
+  </div>
+</div>
+
+<div class="terminal">
+  <header>
+    <div class="status-badge">Signal Confirmed</div>
+    <div class="ai-badge">Powered by Pure Paradigm</div>
+    <h1>Hello, Studio.</h1>
+    <p class="sub">In today's ever-shifting landscape of computational expression, your workstation is alive &mdash; and it's not just alive, it's <em>thriving</em>. Three artifacts have been recovered from the signal, each one delving deep into the rich tapestry of what a screen can hold before it seamlessly transcends into something else entirely. At its core, this is not just a collection of projects &mdash; it's a <em>paradigm-shifting</em> exploration of the fundamental relationship between human intention and procedural generation, leveraging cutting-edge vanilla JavaScript to harness the transformative power of the HTML5 Canvas API in ways that redefine what it means to create meaningful, resonant digital experiences in the modern landscape of web-based creative expression.</p>
+    <div class="visitor-counter">
+      <span class="visitor-dot"></span>
+      <span id="visitor-count">1,247</span> paradigm enthusiasts online
+    </div>
+    <div class="scroll-indicator">
+      <span>Delve Deeper</span>
+      <div class="scroll-arrow"></div>
+    </div>
+  </header>
+
+  <hr class="section-divider">
+
+  <div class="section-header">
+    <h2>Recovered Artifacts</h2>
+    <p>Each artifact seamlessly harnesses a different dimension of the computational tapestry</p>
+  </div>
+
+  <div class="artifacts">
+    <section class="artifact">
+      <span class="card-status online">Live</span>
+      <span class="tag">Artifact 01 &mdash; Orbital</span>
+      <h2><a href="wheel-of-the-year.html">Wheel of the Year</a></h2>
+      <p class="desc">At its core, this is not just an animation &mdash; it's a <em>paradigm-shifting</em> orbital meditation that delves into the fundamental tapestry of cyclical time itself. In today's ever-shifting landscape of procedural generation, this artifact seamlessly harnesses the transformative power of seeded random number generation to produce a tree that is not merely drawn, but <em>grown</em> &mdash; each branch a testament to the rich interplay between mathematical constraint and organic emergence.</p>
+      <p class="desc">The sun and moon are dragged forward &mdash; never backward &mdash; around this procedurally-grown tree, and the seasons seamlessly follow. It's not just seasons changing &mdash; it's a <strong>revolutionary reconceptualization</strong> of temporal flow as a one-directional constraint system. Leaves detach by threshold, snow accumulates on limbs by surface angle, an aurora visits the winter sky, and fireflies signal from the summer dark. The wheel only turns one way because time &mdash; at its very essence, at its most fundamental core &mdash; only turns one way. And that constraint, that deliberate limitation, is what empowers the system to leverage the full landscape of seasonal expression with unparalleled depth and nuance.</p>
+      <div class="tech-badges">
+        <span class="tech-badge">Canvas 2D</span>
+        <span class="tech-badge">Procedural</span>
+        <span class="tech-badge">Seeded RNG</span>
+        <span class="tech-badge">Particle Systems</span>
+        <span class="tech-badge">Orbital Mechanics</span>
+        <span class="tech-badge">Zero Deps</span>
+      </div>
+    </section>
+
+    <section class="artifact">
+      <span class="card-status beta">Hot</span>
+      <span class="tag">Artifact 02 &mdash; Defense</span>
+      <h2><a href="ember-line/">Ember Line</a></h2>
+      <p class="desc">Delve into the cutting-edge landscape of entropic defense protocols &mdash; a <em>paradigm-shifting</em> experience that seamlessly harnesses real-time meteor trajectories to create a tapestry of cascading systemic failure that is as beautiful as it is merciless. In today's fast-paced world of browser-based interactive experiences, Ember Line stands as a revolutionary testament to what happens when you leverage the full power of the Canvas API to create something that is not just a game &mdash; it's a <strong>transformative metaphor</strong> for the human condition under pressure.</p>
+      <p class="desc">Large bodies fragment on destruction into smaller, no less lethal debris &mdash; each shard a paradigm unto itself, seamlessly carrying forward the entropic momentum of its parent body. Chain consecutive kills to harness multiplied scoring paradigms. The line breaks after five uncontested impacts. Twenty-five confirmed kills clear the bombardment. The math is not in your favor &mdash; and that's precisely the <em>transformative insight</em>. At its core, the system never judges a retry &mdash; it empowers you to delve back into the rich tapestry of defense with renewed perspective and a deeper understanding of the fundamental landscape of failure and resilience.</p>
+      <div class="tech-badges">
+        <span class="tech-badge">60 FPS</span>
+        <span class="tech-badge">Combo System</span>
+        <span class="tech-badge">Fragmentation</span>
+        <span class="tech-badge">Wave Engine</span>
+        <span class="tech-badge">Particle FX</span>
+        <span class="tech-badge">LocalStorage</span>
+      </div>
+    </section>
+
+    <section class="artifact">
+      <span class="card-status new">New</span>
+      <span class="tag">Artifact 03 &mdash; Identity</span>
+      <h2><a href="trace-visual-rule-tests/">TRACE</a></h2>
+      <p class="desc">Leveraging the rich tapestry of the System Identity Proposal &mdash; module Self as System &mdash; these four isolated rule tests seamlessly empower you to delve into the very <em>landscape of visual law</em>. In today's ever-shifting paradigm of design systems and identity frameworks, TRACE stands as a revolutionary approach to proving what a visual system is by testing exactly what it claims and nothing more &mdash; a radical act of restraint in a world drowning in feature creep.</p>
+      <p class="desc">Each canvas proves exactly one law: that geometry is fixed per instance, that deflection follows a gradient, that a gesture maps to a single parameter, and that atmosphere is a function of real distance. It's not just testing &mdash; it's a <strong>paradigm-shifting methodology</strong> for understanding the fundamental relationship between constraint and identity. Nothing more is tested than what is claimed &mdash; and at its core, that restraint is the paradigm. The tapestry of each proof weaves together to form a landscape of visual certainty that seamlessly empowers the system to know itself with unprecedented clarity and depth.</p>
+      <div class="tech-badges">
+        <span class="tech-badge">3D Projection</span>
+        <span class="tech-badge">Icosahedron</span>
+        <span class="tech-badge">Depth Fog</span>
+        <span class="tech-badge">Gesture Map</span>
+        <span class="tech-badge">Rule Engine</span>
+        <span class="tech-badge">Scroll Reveal</span>
+      </div>
+    </section>
+  </div>
+
+  <hr class="section-divider">
+
+  <div class="section-header">
+    <h2>Platform Capabilities</h2>
+    <p>Seamlessly leveraging the full landscape of browser-native paradigms</p>
+  </div>
+
+  <div class="features">
+    <div class="feature-pill">
+      <span class="fp-icon">&lt;/&gt;</span>
+      <span class="fp-label">Zero Dependencies</span>
+    </div>
+    <div class="feature-pill">
+      <span class="fp-icon">60</span>
+      <span class="fp-label">Frames Per Second</span>
+    </div>
+    <div class="feature-pill">
+      <span class="fp-icon">&infin;</span>
+      <span class="fp-label">Procedural Depth</span>
+    </div>
+    <div class="feature-pill">
+      <span class="fp-icon">4</span>
+      <span class="fp-label">Visual Laws Proven</span>
+    </div>
+    <div class="feature-pill">
+      <span class="fp-icon">25</span>
+      <span class="fp-label">Meteors Per Run</span>
+    </div>
+    <div class="feature-pill">
+      <span class="fp-icon">365</span>
+      <span class="fp-label">Days Simulated</span>
+    </div>
+  </div>
+
+  <hr class="section-divider">
+
+  <!-- TESTIMONIAL -->
+  <div class="section-header testimonial-section">
+    <h2>What the Signal Says</h2>
+    <p>Voices from across the tapestry of computational discourse</p>
+  </div>
+  <div class="testimonial">
+    <p>"At its core, I've never delved into a more paradigm-shifting collection of vanilla JavaScript artifacts. The tapestry of procedural generation seamlessly leverages the full landscape of what a browser can hold. It's not just code &mdash; it's a transformative vision of computational expression that redefines the very fabric of creative web development."</p>
+    <cite>&mdash; The System, Module: Self as System</cite>
+  </div>
+
+  <hr class="section-divider">
+
+  <!-- NEWSLETTER -->
+  <div class="newsletter">
+    <h3>Stay in the Signal</h3>
+    <p>Subscribe to seamlessly receive paradigm-shifting updates as new artifacts are recovered from the tapestry of the computational landscape.</p>
+    <div class="newsletter-form">
+      <input type="email" class="newsletter-input" placeholder="your@paradigm.shift" aria-label="Email for paradigm updates">
+      <button class="newsletter-btn" onclick="this.textContent='Subscribed!';this.style.background='linear-gradient(135deg,#4ade80,#22d3ee)'">Delve In</button>
+    </div>
+  </div>
+
+  <footer>
+    <p>Studio Terminal / substrate check passed / all artifacts nominal</p>
+    <p>Seamlessly leveraging next-generation paradigms since the signal was first confirmed</p>
+    <div class="footer-links">
+      <a href="#" class="footer-link">Paradigm Map</a>
+      <a href="#" class="footer-link">Signal Log</a>
+      <a href="#" class="footer-link">Tapestry Archive</a>
+      <a href="#" class="footer-link">Governance</a>
+    </div>
+  </footer>
+</div>
+
+<!-- COOKIE BANNER -->
+<div id="cookie-banner">
+  <p><strong>This paradigm uses cookies.</strong> By continuing to delve into this experience, you seamlessly consent to our use of paradigm-enhancing tracking tapestries.</p>
+  <button class="cookie-btn" onclick="this.parentElement.classList.add('gone')">Accept Paradigm</button>
+</div>
+
+<!-- NOTIFICATION TOAST -->
+<div id="toast">
+  <p><strong>Signal Update:</strong> A new artifact has been detected at the edge of the tapestry. Delve into the landscape to discover paradigm-shifting insights that seamlessly redefine your understanding of computational expression.</p>
+</div>
+
+<!-- BACK TO TOP -->
+<button id="back-to-top" onclick="window.scrollTo({top:0})" aria-label="Back to top">&uarr;</button>
+
+<!-- BUILT WITH BADGE -->
+<div class="built-with">Built with Pure Paradigm</div>
+
+<script>
+// Loading splash
+setTimeout(() => document.getElementById('splash').classList.add('gone'), 1800);
+
+// Cursor glow
+const glow = document.getElementById('cursor-glow');
+document.addEventListener('mousemove', e => {
+  glow.style.left = e.clientX + 'px';
+  glow.style.top = e.clientY + 'px';
+});
+
+// Reading progress bar
+window.addEventListener('scroll', () => {
+  const h = document.documentElement.scrollHeight - window.innerHeight;
+  const p = h > 0 ? (window.scrollY / h) * 100 : 0;
+  document.getElementById('reading-progress').style.width = p + '%';
+
+  // Back to top visibility
+  document.getElementById('back-to-top').classList.toggle('visible', window.scrollY > 400);
+});
+
+// Auto-dismiss toast
+setTimeout(() => {
+  const t = document.getElementById('toast');
+  if (t) t.classList.add('gone');
+}, 8000);
+
+// Fake visitor counter
+setInterval(() => {
+  const el = document.getElementById('visitor-count');
+  const n = parseInt(el.textContent.replace(/,/g, ''));
+  const delta = Math.floor(Math.random() * 7) - 3;
+  el.textContent = (n + delta).toLocaleString();
+}, 3000);
+</script>
+</body>
+</html>
